@@ -9,27 +9,23 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#0f1117] flex flex-col">
       {/* Header */}
-      <header className="h-16 flex-shrink-0 bg-[#161b27] border-b border-slate-700/50 flex items-center px-6 justify-between shadow-lg">
+      <header className="h-16 shrink-0 bg-[#161b27] border-b border-slate-700/50 flex items-center px-6 justify-between shadow-lg">
         {/* Left: Brand */}
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-white-600 flex items-center justify-center text-sm font-bold text-white shadow-lg shadow-indigo-500/30">
+          <div className="w-8 h-8 rounded-lg bg-linear-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-sm font-bold text-white shadow-lg shadow-indigo-500/30">
            🛡️
           </div>
           <div>
             <span className="text-base font-bold text-white">OpsAgent</span>
             <span className="ml-2 text-[10px] text-slate-400 font-medium tracking-wider uppercase">Incident Triage</span>
           </div>
-          <div className="ml-3 flex items-center gap-1.5 bg-green-500/10 border border-green-500/30 rounded-full px-2.5 py-1">
-            <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
-            <span className="text-[10px] text-green-400 font-medium">Agent Online</span>
-          </div>
+          <span className="ml-3 text-sm text-slate-400">Local workspace</span>
         </div>
 
         {/* Center: Nav */}
         <nav className="hidden md:flex items-center gap-1">
           {[
             { label: 'Dashboard', icon: '⊞', active: true },
-            { label: 'Runbooks', icon: '📋', active: false },
           ].map(({ label, icon, active }) => (
             <a
               key={label}
@@ -50,7 +46,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-3">
           <div className="hidden md:flex items-center gap-2 text-[10px] text-slate-500">
             <span className="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-400">
-              LangGraph v0.0.20
+              LangGraph
             </span>
           </div>
           <button
@@ -59,7 +55,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-600/50 transition-all"
           >
             <span>⚙️</span>
-            API Keys
+            Settings
           </button>
         </div>
       </header>

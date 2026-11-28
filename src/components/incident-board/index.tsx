@@ -1,21 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import type { Incident, Severity, Status } from '@/lib/types';
 
-type Severity = 'critical' | 'high' | 'medium' | 'low';
-type Status = 'open' | 'acknowledged' | 'in_progress' | 'resolved';
-
-interface Incident {
-  id: string;
-  title: string;
-  description: string;
-  severity: Severity;
-  status: Status;
-  source: string;
-  category: string;
-  timestamp: string;
-  runbook_id: string;
-}
 
 const SEVERITY_CONFIG: Record<Severity, { bg: string; text: string; dot: string; label: string }> = {
   critical: { bg: 'bg-red-500/20', text: 'text-red-400', dot: 'bg-red-500', label: 'CRITICAL' },
@@ -45,11 +31,13 @@ export default function IncidentBoard({
   activeIncidentId,
   onSelect,
   onStatusChange,
+  disabled = false,
 }: {
   incidents: Incident[];
   activeIncidentId: string | null;
   onSelect: (id: string) => void;
   onStatusChange: (id: string, status: Status) => void;
+  disabled?: boolean;
 }) {
   const counts = { critical: 0, high: 0, medium: 0, low: 0 };
   incidents.forEach((i) => { counts[i.severity]++; });
@@ -65,7 +53,7 @@ export default function IncidentBoard({
           {(Object.keys(counts) as Severity[]).map((sev) => (
             <div key={sev} className={`rounded-md p-1.5 text-center ${SEVERITY_CONFIG[sev].bg}`}>
               <div className={`text-lg font-bold ${SEVERITY_CONFIG[sev].text}`}>{counts[sev]}</div>
-              <div className="text-[9px] text-slate-400 uppercase">{sev}</div>
+              <div className="text-xs text-slate-400 uppercase">{sev}</div>
             </div>
           ))}
         </div>
@@ -73,6 +61,7 @@ export default function IncidentBoard({
 
       {/* Incident list */}
       <div className="flex-1 overflow-y-auto py-2">
+        {incidents.length === 0 && <p className="p-4 text-sm text-slate-400">Submit an alert or load sample alerts to start.</p>}
         {incidents.map((incident) => {
           const sc = SEVERITY_CONFIG[incident.severity];
           const isActive = incident.id === activeIncidentId;
@@ -88,26 +77,28 @@ export default function IncidentBoard({
             >
               <div className="flex items-start justify-between gap-2 mb-1.5">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${sc.dot} ${
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${sc.dot} ${
                     incident.severity === 'critical' ? 'animate-pulse' : ''
                   }`} />
-                  <span className="text-xs font-medium text-slate-200 truncate leading-tight">{incident.title}</span>
+                  <span className="text-sm font-medium text-slate-200 truncate leading-tight">{incident.title}</span>
                 </div>
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${sc.bg} ${sc.text}`}>
+                <span className={`text-sm font-bold px-1.5 py-0.5 rounded shrink-0 ${sc.bg} ${sc.text}`}>
                   {sc.label}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-tight mb-2 line-clamp-2">{incident.description}</p>
+              <p className="text-sm text-slate-400 leading-tight mb-2 line-clamp-2">{incident.description}</p>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] text-slate-500">{incident.source} · {formatTime(incident.timestamp)}</span>
+                <span className="text-sm text-slate-500">{incident.source} · {formatTime(incident.timestamp)}</span>
                 <select
+                  aria-label={`Status for ${incident.title}`}
+                  disabled={disabled}
                   value={incident.status}
                   onChange={(e) => {
                     e.stopPropagation();
                     onStatusChange(incident.id, e.target.value as Status);
                   }}
                   onClick={(e) => e.stopPropagation()}
-                  className="text-[10px] bg-slate-700 text-slate-300 border border-slate-600 rounded px-1.5 py-0.5 cursor-pointer"
+                  className="text-sm bg-slate-700 text-slate-300 border border-slate-600 rounded px-1.5 py-0.5 cursor-pointer"
                 >
                   {(Object.keys(STATUS_LABELS) as Status[]).map((s) => (
                     <option key={s} value={s}>{STATUS_LABELS[s]}</option>

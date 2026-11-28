@@ -1,13 +1,5 @@
-from agent.graph import graph
+"""Legacy smoke entry point; pytest tests are in tests/."""
+from agent.ops_agent import run_batch
 
 if __name__ == "__main__":
-    result = graph.invoke({
-        "alerts": [],
-        "incidents": [],
-        "runbooks": [],
-        "current_incident": None,
-        "thoughts": [],
-        "messages": []
-    })
-    print("Result:")
-    print(result)
+    print(run_batch([{"title": "CPU load", "description": "High CPU on Kubernetes node"}]))

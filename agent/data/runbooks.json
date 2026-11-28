@@ -1,22 +1,636 @@
-{
-  "database-timeout": {
-    "title": "Database Connection Timeout Runbook",
+[
+  {
+    "id": "rb-001",
+    "title": "High CPU Usage on Kubernetes Node",
+    "category": "infrastructure",
+    "severity": "high",
+    "tags": [
+      "kubernetes",
+      "cpu",
+      "node",
+      "performance"
+    ],
+    "description": "Steps to diagnose and mitigate high CPU usage on a Kubernetes node",
     "steps": [
-      "Verify database service is running",
-      "Check network latency and firewall rules",
-      "Examine database connection pool settings",
-      "Restart database listener if needed",
-      "Validate application connection strings"
-    ]
+      {
+        "step": 1,
+        "action": "Identify affected node",
+        "command": "kubectl top nodes --sort-by=cpu"
+      },
+      {
+        "step": 2,
+        "action": "Check running pods on node",
+        "command": "kubectl get pods --all-namespaces -o wide --field-selector spec.nodeName=<NODE>"
+      },
+      {
+        "step": 3,
+        "action": "Find top CPU consuming pods",
+        "command": "kubectl top pods --all-namespaces --sort-by=cpu"
+      },
+      {
+        "step": 4,
+        "action": "Check for runaway processes",
+        "command": "kubectl exec <POD> -- top -b -n 1 | head -20"
+      },
+      {
+        "step": 5,
+        "action": "Consider pod restart or node drain",
+        "command": "kubectl drain <NODE> --ignore-daemonsets --delete-emptydir-data"
+      }
+    ],
+    "prerequisites": [
+      "kubectl access",
+      "cluster-admin or node-reader permissions"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2024-01-15"
   },
-  "api-latency": {
-    "title": "API Latency Spike Runbook",
+  {
+    "id": "rb-002",
+    "title": "Database Connection Pool Exhaustion",
+    "category": "database",
+    "severity": "critical",
+    "tags": [
+      "postgresql",
+      "connection",
+      "pool",
+      "exhaustion"
+    ],
+    "description": "Resolve PostgreSQL connection pool exhaustion",
     "steps": [
-      "Monitor API server resource utilization",
-      "Check for recent code changes or deployments",
-      "Analyze endpoint-specific performance metrics",
-      "Review external service dependencies",
-      "Consider horizontal scaling if traffic increased"
-    ]
+      {
+        "step": 1,
+        "action": "Check current connections",
+        "command": "SELECT count(*) FROM pg_stat_activity;"
+      },
+      {
+        "step": 2,
+        "action": "Identify idle connections",
+        "command": "SELECT pid, state, query_start, query FROM pg_stat_activity WHERE state = 'idle' ORDER BY query_start;"
+      },
+      {
+        "step": 3,
+        "action": "Terminate idle connections",
+        "command": "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE state = 'idle' AND query_start < NOW() - INTERVAL '10 minutes';"
+      },
+      {
+        "step": 4,
+        "action": "Check connection pool settings",
+        "command": "SHOW max_connections; SHOW superuser_reserved_connections;"
+      },
+      {
+        "step": 5,
+        "action": "Restart application pods to reset pools",
+        "command": "kubectl rollout restart deployment/<APP> -n <NAMESPACE>"
+      }
+    ],
+    "prerequisites": [
+      "PostgreSQL superuser access",
+      "kubectl access to affected namespace"
+    ],
+    "estimated_duration_minutes": 20,
+    "last_updated": "2024-01-10"
+  },
+  {
+    "id": "rb-003",
+    "title": "High Memory Usage / OOM Kills",
+    "category": "infrastructure",
+    "severity": "critical",
+    "tags": [
+      "memory",
+      "oom",
+      "kubernetes",
+      "container"
+    ],
+    "description": "Diagnose and resolve Out of Memory (OOM) kills in containers",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Check for OOM events",
+        "command": "kubectl get events --all-namespaces | grep -i oom"
+      },
+      {
+        "step": 2,
+        "action": "Identify affected pods",
+        "command": "kubectl get pods --all-namespaces -o jsonpath='{.items[*].status.containerStatuses[*].lastState.terminated.reason}'"
+      },
+      {
+        "step": 3,
+        "action": "Check memory limits vs usage",
+        "command": "kubectl top pods --all-namespaces --sort-by=memory"
+      },
+      {
+        "step": 4,
+        "action": "Analyze memory profile",
+        "command": "kubectl exec <POD> -- cat /proc/meminfo"
+      },
+      {
+        "step": 5,
+        "action": "Increase memory limits or optimize application",
+        "command": "kubectl set resources deployment/<APP> -c=<CONTAINER> --limits=memory=2Gi --requests=memory=1Gi"
+      }
+    ],
+    "prerequisites": [
+      "kubectl access",
+      "container metrics enabled"
+    ],
+    "estimated_duration_minutes": 25,
+    "last_updated": "2024-01-12"
+  },
+  {
+    "id": "rb-004",
+    "title": "SSL/TLS Certificate Expiry",
+    "category": "network",
+    "severity": "medium",
+    "tags": [
+      "ssl",
+      "tls",
+      "certificate",
+      "expiry",
+      "security"
+    ],
+    "description": "Handle expiring or expired SSL/TLS certificates",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Check certificate expiry",
+        "command": "openssl x509 -in <CERT_FILE> -text -noout | grep 'Not After'"
+      },
+      {
+        "step": 2,
+        "action": "List all certificates in cluster",
+        "command": "kubectl get certificates --all-namespaces -o custom-columns=NAME:.metadata.name,NAMESPACE:.metadata.name,EXPIRY:.status.notAfter"
+      },
+      {
+        "step": 3,
+        "action": "Renew certificate via cert-manager",
+        "command": "kubectl delete secret <CERT_SECRET> -n <NAMESPACE> # cert-manager will reissue"
+      },
+      {
+        "step": 4,
+        "action": "Verify renewal",
+        "command": "kubectl get certificate <CERT_NAME> -n <NAMESPACE> -o yaml"
+      },
+      {
+        "step": 5,
+        "action": "Restart affected ingress/controllers",
+        "command": "kubectl rollout restart deployment/ingress-nginx-controller -n ingress-nginx"
+      }
+    ],
+    "prerequisites": [
+      "cert-manager installed",
+      "kubectl access"
+    ],
+    "estimated_duration_minutes": 15,
+    "last_updated": "2024-01-08"
+  },
+  {
+    "id": "rb-005",
+    "title": "Application High Error Rate (5xx)",
+    "category": "application",
+    "severity": "high",
+    "tags": [
+      "application",
+      "5xx",
+      "error-rate",
+      "http"
+    ],
+    "description": "Investigate and mitigate high 5xx error rates in applications",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Check error rate metrics",
+        "command": "curl -s <PROMETHEUS>/api/v1/query?query=rate(http_requests_total{status=~\"5..\"}[5m])"
+      },
+      {
+        "step": 2,
+        "action": "Identify failing endpoints",
+        "command": "kubectl logs -l app=<APP> -n <NAMESPACE> --tail=100 | grep -i error"
+      },
+      {
+        "step": 3,
+        "action": "Check upstream dependencies",
+        "command": "kubectl get pods -l app=<DEPENDENCY> -n <NAMESPACE>"
+      },
+      {
+        "step": 4,
+        "action": "Rollback recent deployment if applicable",
+        "command": "kubectl rollout undo deployment/<APP> -n <NAMESPACE>"
+      },
+      {
+        "step": 5,
+        "action": "Scale up replicas for capacity",
+        "command": "kubectl scale deployment/<APP> --replicas=5 -n <NAMESPACE>"
+      }
+    ],
+    "prerequisites": [
+      "kubectl access",
+      "Prometheus access",
+      "deployment history"
+    ],
+    "estimated_duration_minutes": 20,
+    "last_updated": "2024-01-14"
+  },
+  {
+    "id": "rb-006",
+    "title": "Pod CrashLoopBackOff",
+    "category": "infrastructure",
+    "severity": "high",
+    "tags": [
+      "crashloop",
+      "restart",
+      "pod"
+    ],
+    "description": "Investigate repeated container restarts",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Inspect previous container logs",
+        "command": "kubectl logs <POD> -n <NAMESPACE> --previous"
+      },
+      {
+        "step": 2,
+        "action": "Inspect exit reason, events, and probes",
+        "command": "kubectl describe pod <POD> -n <NAMESPACE>"
+      },
+      {
+        "step": 3,
+        "action": "Compare image and configuration with last healthy deployment",
+        "command": "kubectl rollout history deployment/<APP> -n <NAMESPACE>"
+      },
+      {
+        "step": 4,
+        "action": "After owner review, revert the bad deployment if confirmed",
+        "command": "kubectl rollout undo deployment/<APP> -n <NAMESPACE>"
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-007",
+    "title": "Disk Pressure",
+    "category": "infrastructure",
+    "severity": "high",
+    "tags": [
+      "disk",
+      "filesystem",
+      "storage"
+    ],
+    "description": "Investigate filesystem capacity and inode exhaustion",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Check capacity and inode usage",
+        "command": "df -h; df -i"
+      },
+      {
+        "step": 2,
+        "action": "Inspect directory usage without deleting files",
+        "command": "du -xhd1 /var"
+      },
+      {
+        "step": 3,
+        "action": "Inspect Kubernetes disk pressure events",
+        "command": "kubectl describe node <NODE>"
+      },
+      {
+        "step": 4,
+        "action": "Ask the owner to approve log rotation, volume expansion, or cleanup",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-008",
+    "title": "Network Latency and Packet Loss",
+    "category": "network",
+    "severity": "high",
+    "tags": [
+      "network",
+      "latency",
+      "packet"
+    ],
+    "description": "Find the affected network path and correlate changes",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Check latency and loss to the affected destination",
+        "command": "ping -c 20 <HOST>"
+      },
+      {
+        "step": 2,
+        "action": "Inspect routing path",
+        "command": "traceroute <HOST>"
+      },
+      {
+        "step": 3,
+        "action": "Compare service endpoints and recent routing changes",
+        "command": "kubectl get endpoints -n <NAMESPACE>"
+      },
+      {
+        "step": 4,
+        "action": "Escalate confirmed path failure to the network owner with measured evidence",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-009",
+    "title": "DNS Resolution Failure",
+    "category": "network",
+    "severity": "high",
+    "tags": [
+      "dns",
+      "resolution",
+      "coredns"
+    ],
+    "description": "Diagnose DNS resolution failures before changing resolver configuration",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Query the failing name",
+        "command": "dig <HOST>"
+      },
+      {
+        "step": 2,
+        "action": "Inspect CoreDNS availability",
+        "command": "kubectl get pods -n kube-system -l k8s-app=kube-dns"
+      },
+      {
+        "step": 3,
+        "action": "Read recent CoreDNS errors",
+        "command": "kubectl logs -n kube-system -l k8s-app=kube-dns --tail=100"
+      },
+      {
+        "step": 4,
+        "action": "Compare resolver and network policy changes with the failure window",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-010",
+    "title": "PostgreSQL Slow Queries",
+    "category": "database",
+    "severity": "medium",
+    "tags": [
+      "postgresql",
+      "query",
+      "deadlock",
+      "slow"
+    ],
+    "description": "Find slow or blocking database queries",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Inspect active queries",
+        "command": "SELECT pid, state, wait_event, query_start, query FROM pg_stat_activity WHERE state <> 'idle';"
+      },
+      {
+        "step": 2,
+        "action": "Inspect blocking relationships",
+        "command": "SELECT pid, pg_blocking_pids(pid) FROM pg_stat_activity;"
+      },
+      {
+        "step": 3,
+        "action": "Review the query plan with the database owner; avoid ANALYZE on unknown expensive writes",
+        "command": "EXPLAIN <SELECT_QUERY>;"
+      },
+      {
+        "step": 4,
+        "action": "Record evidence and obtain approval before cancellation or index changes",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-011",
+    "title": "Redis Memory Pressure",
+    "category": "database",
+    "severity": "high",
+    "tags": [
+      "redis",
+      "eviction",
+      "cache"
+    ],
+    "description": "Check Redis memory, evictions, and cache client behavior",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Inspect memory statistics",
+        "command": "redis-cli INFO memory"
+      },
+      {
+        "step": 2,
+        "action": "Inspect eviction and hit statistics",
+        "command": "redis-cli INFO stats"
+      },
+      {
+        "step": 3,
+        "action": "Read configured eviction policy",
+        "command": "redis-cli CONFIG GET maxmemory-policy"
+      },
+      {
+        "step": 4,
+        "action": "Review cache growth and capacity options; do not flush data during diagnosis",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-012",
+    "title": "Kubernetes Pods Pending",
+    "category": "infrastructure",
+    "severity": "medium",
+    "tags": [
+      "pending",
+      "scheduling",
+      "capacity"
+    ],
+    "description": "Determine why the scheduler cannot place pods",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Inspect scheduling events",
+        "command": "kubectl describe pod <POD> -n <NAMESPACE>"
+      },
+      {
+        "step": 2,
+        "action": "Inspect available node resources",
+        "command": "kubectl top nodes"
+      },
+      {
+        "step": 3,
+        "action": "Check quotas and limits",
+        "command": "kubectl get resourcequota,limitrange -n <NAMESPACE>"
+      },
+      {
+        "step": 4,
+        "action": "Review affinity, taints, PVC binding, and capacity with the platform owner",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-013",
+    "title": "Database Replication Lag",
+    "category": "database",
+    "severity": "high",
+    "tags": [
+      "replication",
+      "replica",
+      "lag"
+    ],
+    "description": "Measure replication lag and inspect replica health",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Inspect primary replication state",
+        "command": "SELECT application_name, state, replay_lag FROM pg_stat_replication;"
+      },
+      {
+        "step": 2,
+        "action": "Inspect replay timestamp on the replica",
+        "command": "SELECT pg_last_xact_replay_timestamp();"
+      },
+      {
+        "step": 3,
+        "action": "Check replica disk and network health using monitoring evidence",
+        "command": ""
+      },
+      {
+        "step": 4,
+        "action": "Ask the database owner to approve traffic changes; avoid unplanned failover",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-014",
+    "title": "Ingress Upstream Failure",
+    "category": "network",
+    "severity": "high",
+    "tags": [
+      "ingress",
+      "upstream",
+      "gateway"
+    ],
+    "description": "Diagnose ingress 502/504 errors",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Inspect ingress routing",
+        "command": "kubectl describe ingress <INGRESS> -n <NAMESPACE>"
+      },
+      {
+        "step": 2,
+        "action": "Verify upstream endpoints",
+        "command": "kubectl get endpoints <SERVICE> -n <NAMESPACE>"
+      },
+      {
+        "step": 3,
+        "action": "Inspect ingress controller logs",
+        "command": "kubectl logs -n ingress-nginx deployment/ingress-nginx-controller --tail=100"
+      },
+      {
+        "step": 4,
+        "action": "Correlate upstream readiness and recent configuration changes before remediation",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
+  },
+  {
+    "id": "rb-015",
+    "title": "Suspected Security Incident",
+    "category": "security",
+    "severity": "critical",
+    "tags": [
+      "security",
+      "breach",
+      "unauthorized",
+      "intrusion"
+    ],
+    "description": "Preserve evidence and engage the security incident owner",
+    "steps": [
+      {
+        "step": 1,
+        "action": "Record alert identity, time window, affected assets, and observed indicators",
+        "command": ""
+      },
+      {
+        "step": 2,
+        "action": "Preserve audit logs using the approved evidence retention process",
+        "command": ""
+      },
+      {
+        "step": 3,
+        "action": "Notify the security response owner through the established incident channel",
+        "command": ""
+      },
+      {
+        "step": 4,
+        "action": "Obtain authorization before isolating workloads, rotating credentials, or altering evidence",
+        "command": ""
+      }
+    ],
+    "prerequisites": [
+      "Read access to affected environment",
+      "Incident owner approval before changes"
+    ],
+    "estimated_duration_minutes": 30,
+    "last_updated": "2026-11-28"
   }
-}
+]

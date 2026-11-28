@@ -1,6 +1,7 @@
 """Triage classification tool for OpsAgent."""
 from typing import Dict, Any, Literal
 from enum import Enum
+from datetime import datetime, timezone
 
 class AlertSeverity(str, Enum):
     CRITICAL = "critical"
@@ -21,7 +22,7 @@ class AlertCategory(str, Enum):
 
 def classify_severity(alert: Dict[str, Any]) -> AlertSeverity:
     """Classify alert severity based on labels and content."""
-    severity_str = alert.get("severity", "").lower()
+    severity_str = (alert.get("severity") or alert.get("labels", {}).get("severity", "")).lower()
     
     severity_map = {
         "critical": AlertSeverity.CRITICAL,
@@ -33,7 +34,16 @@ def classify_severity(alert: Dict[str, Any]) -> AlertSeverity:
         "error": AlertSeverity.HIGH,
     }
     
-    return severity_map.get(severity_str, AlertSeverity.UNKNOWN)
+    if severity_str in severity_map:
+        return severity_map[severity_str]
+    text = f"{alert.get('title', '')} {alert.get('description', '')}".lower()
+    if any(word in text for word in ["breach", "outage", "unavailable", "exhausted"]):
+        return AlertSeverity.CRITICAL
+    if any(word in text for word in ["high cpu", "oom", "crashloop", "5xx", "packet loss"]):
+        return AlertSeverity.HIGH
+    if any(word in text for word in ["certificate", "expiring"]):
+        return AlertSeverity.LOW
+    return AlertSeverity.MEDIUM
 
 def classify_category(alert: Dict[str, Any]) -> AlertCategory:
     """Classify alert category based on labels and source."""
@@ -60,6 +70,14 @@ def classify_category(alert: Dict[str, Any]) -> AlertCategory:
         if cat_str in cat_map:
             return cat_map[cat_str]
     
+    text = f"{title} {description}"
+    # Specific evidence takes precedence over a generic monitoring source.
+    if any(kw in text for kw in ["database", "postgres", "mysql", "connection pool"]):
+        return AlertCategory.DATABASE
+    if any(kw in text for kw in ["unauthorized", "breach", "intrusion", "malware"]):
+        return AlertCategory.SECURITY
+    if any(kw in text for kw in ["dns", "network", "packet", "tls", "certificate"]):
+        return AlertCategory.NETWORK
     # Infer from source
     if "prometheus" in source or "node" in source or "kube" in source:
         return AlertCategory.INFRASTRUCTURE
@@ -123,6 +141,6 @@ def triage_alert(alert: Dict[str, Any]) -> Dict[str, Any]:
             "priority": priority,
             "needs_escalation": needs_escalation,
             "sla_minutes": sla_minutes,
-            "classified_at": __import__("datetime").datetime.utcnow().isoformat(),
+            "classified_at": datetime.now(timezone.utc).isoformat(),
         }
     }

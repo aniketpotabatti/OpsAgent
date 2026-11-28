@@ -1,9 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
 import Shell from '@/components/layout/shell';
-
-const inter = Inter({ subsets: ['latin'] });
+import Providers from './providers';
 
 export const metadata: Metadata = {
   title: 'OpsAgent — AI-Powered Incident Triage',
@@ -12,9 +10,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.className}>
+    <html lang="en">
       <body className="bg-[#0f1117] text-slate-100 min-h-screen">
-        <Shell>{children}</Shell>
+        <Providers><Shell>{children}</Shell></Providers>
       </body>
     </html>
   );

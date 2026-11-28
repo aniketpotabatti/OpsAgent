@@ -1,0 +1,202 @@
+[
+  {
+    "alert": {
+      "id": "fixture-1",
+      "title": "High CPU Usage",
+      "description": "Kubernetes node CPU usage above 95%",
+      "severity": "critical",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-001"
+  },
+  {
+    "alert": {
+      "id": "fixture-2",
+      "title": "Database pool exhausted",
+      "description": "PostgreSQL connection pool exhausted",
+      "severity": "high",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-002"
+  },
+  {
+    "alert": {
+      "id": "fixture-3",
+      "title": "Container OOM kills",
+      "description": "Kubernetes memory OOM killed containers",
+      "severity": "high",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-003"
+  },
+  {
+    "alert": {
+      "id": "fixture-4",
+      "title": "TLS certificate expiry",
+      "description": "SSL TLS certificate expiry in three days",
+      "severity": "low",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-004"
+  },
+  {
+    "alert": {
+      "id": "fixture-5",
+      "title": "Application 5xx",
+      "description": "HTTP application 5xx error-rate increase",
+      "severity": "high",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-005"
+  },
+  {
+    "alert": {
+      "id": "fixture-6",
+      "title": "CrashLoopBackOff",
+      "description": "Pod crashloop restart continuously",
+      "severity": "high",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-006"
+  },
+  {
+    "alert": {
+      "id": "fixture-7",
+      "title": "Disk pressure",
+      "description": "Disk filesystem storage capacity exhausted",
+      "severity": "critical",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-007"
+  },
+  {
+    "alert": {
+      "id": "fixture-8",
+      "title": "Network packet loss",
+      "description": "Network latency packet loss increased",
+      "severity": "high",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-008"
+  },
+  {
+    "alert": {
+      "id": "fixture-9",
+      "title": "DNS failure",
+      "description": "DNS resolution coredns failure",
+      "severity": "high",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-009"
+  },
+  {
+    "alert": {
+      "id": "fixture-10",
+      "title": "Slow PostgreSQL query",
+      "description": "PostgreSQL query deadlock is slow",
+      "severity": "medium",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-010"
+  },
+  {
+    "alert": {
+      "id": "fixture-11",
+      "title": "Redis eviction",
+      "description": "Redis cache eviction rate high",
+      "severity": "medium",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-011"
+  },
+  {
+    "alert": {
+      "id": "fixture-12",
+      "title": "Pending pods",
+      "description": "Pending scheduling capacity constraints",
+      "severity": "medium",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-012"
+  },
+  {
+    "alert": {
+      "id": "fixture-13",
+      "title": "Replica lag",
+      "description": "Database replication replica lag increasing",
+      "severity": "medium",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-013"
+  },
+  {
+    "alert": {
+      "id": "fixture-14",
+      "title": "Ingress 502",
+      "description": "Ingress upstream gateway failure",
+      "severity": "medium",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-014"
+  },
+  {
+    "alert": {
+      "id": "fixture-15",
+      "title": "Suspected breach",
+      "description": "Security breach unauthorized intrusion",
+      "severity": "critical",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-015"
+  },
+  {
+    "alert": {
+      "id": "fixture-16",
+      "title": "CPU advisory",
+      "description": "CPU usage briefly elevated on node",
+      "severity": "low",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-001"
+  },
+  {
+    "alert": {
+      "id": "fixture-17",
+      "title": "Certificate advisory",
+      "description": "SSL certificate expiry in 14 days",
+      "severity": "low",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-004"
+  },
+  {
+    "alert": {
+      "id": "fixture-18",
+      "title": "Disk advisory",
+      "description": "Disk filesystem nearing warning threshold",
+      "severity": "low",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-007"
+  },
+  {
+    "alert": {
+      "id": "fixture-19",
+      "title": "Redis advisory",
+      "description": "Redis cache growth warrants review",
+      "severity": "low",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-011"
+  },
+  {
+    "alert": {
+      "id": "fixture-20",
+      "title": "Slow query advisory",
+      "description": "PostgreSQL query slow for background job",
+      "severity": "medium",
+      "source": "fixture"
+    },
+    "expected_runbook": "rb-010"
+  }
+]

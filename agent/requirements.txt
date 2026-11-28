@@ -1,6 +1,8 @@
-langgraph
-langchain
-langchain-openai
-langchain-anthropic
-langchain-google-genai
-typing-extensions>=4.0.0
+langgraph==1.2.11
+langchain-openai==1.6.0
+langchain-anthropic==1.7.1
+langchain-google-genai==4.4.0
+pydantic==2.13.5
+python-dotenv==1.2.4
+fastapi==0.165.0
+uvicorn==0.55.0

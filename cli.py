@@ -40,7 +40,7 @@ def main():
 
     # Optionally check for OpenAI API key
     if not os.getenv("OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY") == "dummy":
-        print("Warning: OPENAI_API_KEY not set or set to 'dummy'. Using mock LLM.", file=sys.stderr)
+        print("OPENAI_API_KEY is not set; the selected provider may use deterministic fallback.", file=sys.stderr)
 
     result = run_ops_agent(alert)
 

@@ -1,8 +1,7 @@
+"""Compatibility facade over the persistent application service."""
 def update_incident(incident_data):
-    """
-    Stub function to update incident in a ticketing system or database.
-    For now, just prints the incident data.
-    """
-    print(f"Updating incident: {incident_data}")
-    # In a real implementation, this would write to a database, call an API, etc.
-    return incident_data
+    from agent.service import Service
+    service = Service()
+    board = service.snapshot()
+    patch = {key: incident_data[key] for key in ("status", "note", "step", "completed", "escalate") if key in incident_data}
+    return service.execute({"operation": "update", "revision": board["revision"], "incident_id": incident_data["id"], "patch": patch})
